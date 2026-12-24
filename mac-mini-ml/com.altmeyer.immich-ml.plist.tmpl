@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.altmeyer.immich-ml</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__ML_DIR__/run-immich-ml.sh</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__ML_DIR__</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>IMMICH_ML_DIR</key>
+    <string>__ML_DIR__</string>
+    <key>MACHINE_LEARNING_HOST</key>
+    <string>0.0.0.0</string>
+    <key>MACHINE_LEARNING_PORT</key>
+    <string>__ML_PORT__</string>
+    <key>MACHINE_LEARNING_MODEL_TTL</key>
+    <string>600</string>
+    <key>MACHINE_LEARNING_WORKERS</key>
+    <string>1</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/immich-ml.out.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/immich-ml.err.log</string>
+</dict>
+</plist>

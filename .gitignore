@@ -1,0 +1,25 @@
+# Secrets and local environment files (never commit)
+.env
+.env.*
+!.env.example
+!vm.env.example
+deploy/vm.env
+*secrets.yaml
+*.key
+*.pem
+*.crt
+
+# Runtime, TLS certs, caches, and mounts
+ssl/
+cache/
+model-cache/
+pgdata/
+mnt/
+
+# OS, logs, and language tooling
+.DS_Store
+*.log
+__pycache__/
+*.pyc
+.venv/
+venv/
