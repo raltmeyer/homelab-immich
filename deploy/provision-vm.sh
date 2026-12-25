@@ -68,9 +68,9 @@ run_pve() {
   fi
 }
 
-# --- Migration mode: saturn -> jupiter (with per-disk targetstorage) ---
+# --- Migration mode: saturn -> jupiter (source_storage:target_storage mapping) ---
 if [[ "${MIGRATE_TARGET}" -eq 1 ]]; then
-  TARGET_STORAGE_MAP="scsi0:${TARGET_OS_STORAGE_POOL},scsi1:${TARGET_DB_STORAGE_POOL}"
+  TARGET_STORAGE_MAP="${OS_STORAGE_POOL}:${TARGET_OS_STORAGE_POOL},${DB_STORAGE_POOL}:${TARGET_DB_STORAGE_POOL}"
   if [[ "${DRY_RUN}" -eq 1 ]]; then
     echo "[dry-run] Verified local SSH keys: ${SSH_KEY_PATH} and ${SSH_PUBKEY_PATH}"
     run_pve "qm status ${VM_ID}"

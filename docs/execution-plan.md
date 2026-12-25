@@ -3,8 +3,8 @@
 > **Documento vivo de execução** gravado em `/docs/execution-plan.md` para persistir entre sessões do Antigravity.  
 > Baseado no estudo arquitetural em [docs/immich/README.md](immich/README.md) e atualizado com as decisões fechadas de versão, Nginx + TLS (`homelab-ui`), padrão `homelab-voice-hub`, deploy do Mac mini e pipeline Jenkins.
 
-**Última atualização:** 2026-12-24  
-**Status Geral:** `Fase 0 concluída (0.7 DNS pronto em YAML) • Fase 1 concluída no altmeyer-nas (pronto para Fase 2)`  
+**Última atualização:** 2026-12-25  
+**Status Geral:** `Fases 0, 1, 2 e 3 (exceto 3.4 Mac mini ML) concluídas — Immich v4.0.1 LIVE em https://photos.lab.altmeyer.com.br`  
 **Branch de produção alvo (CI/CD):** `production` (espelhando `homelab-voice-hub`)
 
 ---
@@ -126,19 +126,19 @@ homelab-immich/
 - [x] **1.3** 2 exports NFSv4 criados via `midclt` (`id=7` e `id=8`), restritos ao IP `10.10.1.52` (`maproot_user=root`, `maproot_group=root`) e validados via `exportfs -v`.
 
 ### Fase 2 — Provisionamento (no `saturn`), Migração (para `jupiter`) & Bootstrap da VM `303` (`immich`)
-- [ ] **2.1** Revisar saída do `make provision-dry-run` e `make migrate-jupiter-dry-run` (clone do template `9005` no `saturn`: `scsi0` `40G` em `saturn-S22SS-zfss` + `scsi1` `32G` em `saturn-S10NV-zfss` `cache=none`, `cpu=x86-64-v2-AES`, `startup=order=3,up=30`).
-- [ ] **2.2** *(Aprovação requerida)* Executar `make provision` no `saturn` e confirmar SSH em `raltmeyer@10.10.1.52`.
-- [ ] **2.3** *(Aprovação requerida)* Executar `make bootstrap` (formata/monta `/dev/sdb` → `/opt/immich/pgdata`, instala Docker/NFS/chrony/node_exporter, configura `/etc/fstab` NFSv4 e drop-in systemd `RequiresMountsFor=` para `docker.service`).
-- [ ] **2.4** Validar mounts persistentes e visibilidade dos sentinelas `.immich` na VM `303`.
-- [ ] **2.5** *(Aprovação requerida)* Migrar a VM `303` concluída do `saturn` para o **`jupiter`** com `make migrate-jupiter` (`qm migrate 303 jupiter --online --with-local-disks --targetstorage scsi0:jupiter-S22SS-zfss,scsi1:jupiter-S11NV-zfss`) para manter tráfego NFS 100% intra-host com o `altmeyer-nas` e operação Tier 0 (24/7).
+- [x] **2.1** Revisar saída do `make provision-dry-run` e `make migrate-jupiter-dry-run` — corrigida sintaxe `--targetstorage` de `scsi0:pool` para `source_storage:target_storage` (`saturn-S22SS-zfss:jupiter-S22SS-zfss,saturn-S10NV-zfss:jupiter-S11NV-zfss`) em `deploy/provision-vm.sh`.
+- [x] **2.2** VM `303` (`immich`) clonada do template `9005` no `saturn` (`scsi0` `40G` em `saturn-S22SS-zfss` + `scsi1` `32G` em `saturn-S10NV-zfss` `cache=none`, `cpu=x86-64-v2-AES`, `startup=order=3,up=30`), `cloud-init` concluído (kernel `7.0.0-56-generic`), reboot efetuado e SSH ativo em `raltmeyer@10.10.1.52`.
+- [x] **2.3** `make bootstrap` executado com sucesso (`/dev/sdb` formatado `ext4` → `/opt/immich/pgdata`, Docker `29.10.2` / Compose `v5.8.1`, `nfs-common`, `chrony`, `prometheus-node-exporter`, `/etc/fstab` NFSv4 e drop-in systemd `RequiresMountsFor=` para `docker.service`).
+- [x] **2.4** Mounts persistentes (`/opt/immich/pgdata`, `/mnt/immich/data`, `/mnt/immich/cache`) e sentinelas `.immich` validados na VM `303`.
+- [x] **2.5** Live migration `saturn` → **`jupiter`** concluída com `make migrate-jupiter` (**downtime `104 ms`**, duração `15m42s`; `scsi0` + `ide1` em `jupiter-S22SS-zfss`, `scsi1` em `jupiter-S11NV-zfss`).
 
 ### Fase 3 — Deploy Immich `v4.0.1`, Nginx + TLS (`homelab-ui`), Mac mini ML & Jenkins CI/CD
-- [ ] **3.1** *(Aprovação requerida)* Executar `make sync-secrets` (Vault → `/opt/immich/.env` `chmod 600`).
-- [ ] **3.2** *(Aprovação requerida)* Implementar integração de certificados no **`homelab-ui`** (`pipeline/scripts/deploy_immich_certs.sh`, `CertificateManagementService.cs`, nova opção `Immich (photos.lab.altmeyer.com.br)` no dropdown *"Deploy To..."* de `OptionsCertificates.razor`) e executar `make sync-certs` / deploy via cockpit para popular `/opt/immich/ssl/server.{crt,key}`.
-- [ ] **3.3** *(Aprovação requerida)* Executar `make deploy` na VM `303` e confirmar `immich-server`, `immich-postgres`, `immich-valkey` e `immich-nginx` saudáveis.
-- [ ] **3.4** *(Aprovação requerida)* Executar `make ml-deploy` no `rogerios-mac-mini` (`10.10.1.210`), confirmar `CoreMLExecutionProvider` ativo e `curl http://macmini.altmeyer.local:3003/ping` respondendo `pong` a partir da VM `303`.
-- [ ] **3.5** Criar branch `production` no `homelab-immich` e configurar o job Multibranch Pipeline no **Jenkins** (mesmo padrão do `homelab-voice-hub`).
-- [ ] **3.6** Executar `make verify` e testar acesso HTTPS em `https://photos.lab.altmeyer.com.br` via LAN, **WireGuard** e **Tailscale**.
+- [x] **3.1** `make sync-secrets` executado (Vault / `homelab-secrets-provisioner` → `/opt/immich/.env` `chmod 600`).
+- [x] **3.2** Integração de certificados implementada no **`homelab-ui`** (`pipeline/scripts/deploy_immich_certs.sh`, `CertificateManagementService.cs`, nova opção `Immich (photos.lab.altmeyer.com.br)` no dropdown *"Deploy To..."* de `OptionsCertificates.razor` — `dotnet build` com `0 Error(s)`) e `make sync-certs` executado (`*.lab.altmeyer.com.br`, válido até `2027-02-06`). *(Alterações no `homelab-ui` aguardando confirmação de commit/push.)*
+- [x] **3.3** `make deploy` executado na VM `303`: `immich_postgres` (`19-vectorchord1.5.0`), `immich_redis` (`valkey:9`), `immich_server` (`v4.0.1`) e `immich_nginx` (`1.27-alpine`) ativos e saudáveis (`1.9 GiB` / `7.2 GiB` RAM).
+- [ ] **3.4** *(Adiado — aguardando configuração da chave SSH no `rogerios-mac-mini`)* Executar `make ml-deploy` no `rogerios-mac-mini` (`10.10.1.210`), confirmar `CoreMLExecutionProvider` ativo e `curl http://macmini.altmeyer.local:3003/ping` respondendo `pong` a partir da VM `303`.
+- [x] **3.5** Branch `production` criada/enviada no `homelab-immich` e scan disparado no Jenkins (`github-raltmeyer/job/homelab-immich` já descoberto com `HTTP 200`).
+- [x] **3.6** `make verify` + testes reais do Mac aprovados: `https://photos.lab.altmeyer.com.br/api/server/ping` (`{"res":"pong"}`, TLS válido), `http://immich.altmeyer.local:2283/api/server/ping` (`{"res":"pong"}`), redirect `301` `:80 → :443` e métricas Prometheus `:8081/:8082` OK.
 
 ### Fase 4 — Multi-Usuário, Álbuns Compartilhados & Apps Mobile
 - [ ] **4.1** Primeiro acesso em `https://photos.lab.altmeyer.com.br` → criar admin `rogerio`.
