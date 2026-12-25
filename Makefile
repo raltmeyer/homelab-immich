@@ -1,4 +1,4 @@
-.PHONY: help lint provision-dry-run provision migrate-jupiter-dry-run migrate-jupiter bootstrap sync-secrets sync-certs deploy deploy-dry-run pull verify ps logs restart ml-deploy ml-deploy-dry-run ml-verify ml-logs ml-restart
+.PHONY: help lint provision-dry-run provision migrate-jupiter-dry-run migrate-jupiter bootstrap sync-secrets sync-certs deploy deploy-dry-run pull verify ps logs restart ml-deploy ml-deploy-local ml-deploy-dry-run ml-verify ml-verify-local ml-logs ml-restart
 
 SHELL := /bin/bash
 SERVICE ?=
@@ -20,11 +20,13 @@ help:
 	@echo "  make ps                         - Show running containers on VM 10.10.1.52"
 	@echo "  make logs SERVICE=<name>        - Tail container logs on VM 10.10.1.52"
 	@echo "  make restart SERVICE=<name>     - Restart a single container on VM 10.10.1.52"
-	@echo "  make ml-deploy                  - Deploy/upgrade native CoreML service on macmini.altmeyer.local"
+	@echo "  make ml-deploy-local            - [Recommended on Mac mini] Install/upgrade CoreML locally (Zero SSH)"
+	@echo "  make ml-verify-local            - [Recommended on Mac mini] Verify LaunchAgent, :3003/ping, and CoreML logs"
+	@echo "  make ml-deploy                  - Deploy/upgrade native CoreML service via SSH (requires SSH key on Mac mini)"
 	@echo "  make ml-deploy-dry-run          - Preview Mac mini CoreML deploy without applying changes"
-	@echo "  make ml-verify                  - Verify LaunchAgent, :3003/ping, and CoreML logs on Mac mini"
-	@echo "  make ml-logs                    - Tail Mac mini CoreML logs"
-	@echo "  make ml-restart                 - Restart Mac mini CoreML LaunchAgent"
+	@echo "  make ml-verify                  - Verify LaunchAgent, :3003/ping, and CoreML logs via SSH"
+	@echo "  make ml-logs                    - Tail Mac mini CoreML logs via SSH"
+	@echo "  make ml-restart                 - Restart Mac mini CoreML LaunchAgent via SSH"
 
 lint:
 	bash -n deploy/*.sh mac-mini-ml/*.sh
@@ -81,6 +83,12 @@ logs:
 restart:
 	@test -n "$(SERVICE)" || (echo "Usage: make restart SERVICE=<service_name>" >&2; exit 1)
 	@bash -c 'source deploy/lib.sh; load_vm_config deploy; require_local_ssh_keys; ssh_opts_array; ssh "$${SSH_OPTS[@]}" "$${VM_USER}@$${VM_IP}" "cd $${REMOTE_DIR} && docker compose --env-file versions.env --env-file .env restart $(SERVICE)"'
+
+ml-deploy-local:
+	bash mac-mini-ml/deploy-ml.sh --local
+
+ml-verify-local:
+	bash mac-mini-ml/verify-ml.sh --local
 
 ml-deploy:
 	bash mac-mini-ml/deploy-ml.sh --remote

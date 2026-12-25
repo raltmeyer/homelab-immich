@@ -14,9 +14,15 @@ Todas as versões são pinadas em [`deploy/versions.env`](../deploy/versions.env
 4. **Aplicar na VM `303`:**
    - Via GitOps/Jenkins: merge para `production` (ou *Build with Parameters* com `DEPLOY_IMMICH_VM=true`, `PULL_IMAGES=true`).
    - Ou manual: `make pull && make verify`.
-5. **Alinhar versão do Mac mini ML (CoreML):**
-   - Via Jenkins: *Build with Parameters* marcando `DEPLOY_MACMINI_ML=true` (pode desmarcar `DEPLOY_IMMICH_VM` se já atualizou a VM).
-   - Ou manual: `make ml-deploy && make ml-verify`.
+5. **Alinhar versão do Mac mini ML (CoreML — execução local, Zero SSH):**
+   - Por segurança, **não** instalamos chave SSH do homelab/Vault na conta pessoal `raltmeyer` do `rogerios-mac-mini`.
+   - No Terminal do próprio `rogerios-mac-mini`, execute:
+     ```bash
+     cd ~/dev/raltmeyer/homelab-immich   # ajuste para o caminho do seu clone local
+     git pull --rebase
+     bash mac-mini-ml/deploy-ml.sh --local   # ou: make ml-deploy-local
+     bash mac-mini-ml/verify-ml.sh --local   # ou: make ml-verify-local
+     ```
 
 ---
 

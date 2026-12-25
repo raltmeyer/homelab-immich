@@ -25,7 +25,7 @@ pipeline {
         booleanParam(
             name: 'DEPLOY_MACMINI_ML',
             defaultValue: false,
-            description: 'Deploy/upgrade native Apple Silicon CoreML immich-machine-learning on macmini.altmeyer.local (manual opt-in)'
+            description: 'NOT RECOMMENDED — run manually directly on Mac mini (no SSH key installed by design): git pull --rebase && bash mac-mini-ml/deploy-ml.sh --local'
         )
         booleanParam(
             name: 'VERIFY_HEALTH',

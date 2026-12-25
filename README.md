@@ -26,6 +26,29 @@ Golden Source de automação, infraestrutura e operação da stack **Immich** no
 
 ---
 
+## Divisão de Deploy: Jenkins (VM `303`) vs. Manual no Mac mini
+
+Por segurança (**Zero SSH na conta pessoal macOS**), nenhuma chave SSH do homelab/Vault é instalada no `rogerios-mac-mini`:
+
+| Alvo | Onde Executar | O que Atualiza |
+| :--- | :--- | :--- |
+| **VM `303` (`10.10.1.52`)** | **Via Jenkins** *(branch `production`)* | Segredos do Vault (`/opt/immich/.env`), `docker-compose.yml`, `versions.env`, configuração Nginx e healthchecks pós-deploy (`verify-vm.sh`). |
+| **`rogerios-mac-mini` (CoreML `:3003`)** | **Manual direto no Mac mini** *(Terminal local)* | Código `immich-machine-learning` (mesma tag de `deploy/versions.env`), ambiente Python `uv` (`CoreMLExecutionProvider`), `LaunchAgent` e validação local (`verify-ml.sh`). |
+
+### Instalar / Atualizar o CoreML direto no `rogerios-mac-mini`
+
+```bash
+# No Terminal do próprio rogerios-mac-mini (exige `brew install uv` na 1ª vez):
+cd ~/dev/raltmeyer/homelab-immich   # ajuste para o caminho do seu clone local
+git pull --rebase
+bash mac-mini-ml/deploy-ml.sh --local   # ou: make ml-deploy-local
+bash mac-mini-ml/verify-ml.sh --local   # ou: make ml-verify-local
+```
+
+> **Firewall do macOS:** permita conexões de entrada na porta `3003/tcp` apenas da LAN (`10.10.0.0/20`) ou do IP da VM `303` (`10.10.1.52`).
+
+---
+
 ## Comandos Rápidos (`Makefile`)
 
 ```bash
@@ -49,11 +72,13 @@ make ps                     # Status dos containers na VM 303
 make logs SERVICE=immich-server
 make restart SERVICE=immich-nginx
 
-# Machine Learning Nativo no Mac mini (CoreML)
-make ml-deploy              # Instala/atualiza immich-machine-learning na mesma tag de deploy/versions.env
-make ml-verify              # Valida LaunchAgent, :3003/ping e logs CoreML
-make ml-logs                # Tail logs ~/Library/Logs/immich-ml.{out,err}.log
-make ml-restart             # Reinicia LaunchAgent
+# Machine Learning Nativo no Mac mini (CoreML — recomendado rodar localmente no Mac mini)
+make ml-deploy-local        # Instala/atualiza localmente no Mac mini (Zero SSH)
+make ml-verify-local        # Valida LaunchAgent, :3003/ping e logs CoreML localmente
+make ml-deploy              # [Opcional] Deploy via SSH (exige chave SSH configurada no Mac mini)
+make ml-verify              # [Opcional] Verify via SSH
+make ml-logs                # [Opcional] Tail logs via SSH
+make ml-restart             # [Opcional] Reinicia LaunchAgent via SSH
 ```
 
 ---
@@ -65,7 +90,7 @@ O pipeline usa **Build with Parameters** com defaults seguros para pushes autom�
 - `SYNC_SECRETS = true` — renderiza `/opt/immich/.env` direto do HashiCorp Vault (`secret/app_immich_production`).
 - `DEPLOY_IMMICH_VM = true` — sincroniza Compose/Nginx e executa `docker compose up -d`.
 - `PULL_IMAGES = false` — força `docker compose pull` quando habilitado manualmente.
-- `DEPLOY_MACMINI_ML = false` — **desabilitado por padrão**; habilite manualmente via *Build with Parameters* quando quiser atualizar o serviço CoreML no Mac mini.
+- `DEPLOY_MACMINI_ML = false` — **mantenha desabilitado** (sem chave SSH no Mac mini por segurança); instale/atualize manualmente direto no Mac mini com `git pull --rebase && bash mac-mini-ml/deploy-ml.sh --local`.
 - `VERIFY_HEALTH = true` — executa `deploy/verify-vm.sh` (e `mac-mini-ml/verify-ml.sh` se `DEPLOY_MACMINI_ML=true`).
 
 ---
