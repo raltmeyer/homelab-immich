@@ -4,7 +4,7 @@
 > Baseado no estudo arquitetural em [docs/immich/README.md](immich/README.md) e atualizado com as decisões fechadas de versão, Nginx + TLS (`homelab-ui`), padrão `homelab-voice-hub`, deploy do Mac mini e pipeline Jenkins.
 
 **Última atualização:** 2026-12-25  
-**Status Geral:** `Fases 0, 1, 2 e 3 (exceto 3.4 Mac mini ML) concluídas — Immich v4.0.1 LIVE em https://photos.lab.altmeyer.com.br`  
+**Status Geral:** `Fases 0, 1, 2 e 3 100% concluídas — Immich v4.0.1 + CoreML (Mac mini) LIVE; Fase 4 em andamento (4.1 concluído)`  
 **Branch de produção alvo (CI/CD):** `production` (espelhando `homelab-voice-hub`)
 
 ---
@@ -136,19 +136,15 @@ homelab-immich/
 - [x] **3.1** `make sync-secrets` executado (Vault / `homelab-secrets-provisioner` → `/opt/immich/.env` `chmod 600`).
 - [x] **3.2** Integração de certificados implementada no **`homelab-ui`** (`pipeline/scripts/deploy_immich_certs.sh`, `CertificateManagementService.cs`, nova opção `Immich (photos.lab.altmeyer.com.br)` no dropdown *"Deploy To..."* de `OptionsCertificates.razor` — `dotnet build` com `0 Error(s)`, commit/push na `main`, aguardando promoção para `production` para ativar na UI) e `make sync-certs` executado (`*.lab.altmeyer.com.br`, válido até `2027-02-06`).
 - [x] **3.3** `make deploy` executado na VM `303`: `immich_postgres` (`19-vectorchord1.5.0`), `immich_redis` (`valkey:9`), `immich_server` (`v4.0.1`) e `immich_nginx` (`1.27-alpine`) ativos e saudáveis (`1.9 GiB` / `7.2 GiB` RAM).
-- [ ] **3.4** *(Execução manual local — Opção A Zero SSH no `rogerios-mac-mini`)* No Terminal do próprio Mac mini (`brew install uv` se necessário): `git pull --rebase && bash mac-mini-ml/deploy-ml.sh --local`, confirmar `CoreMLExecutionProvider` ativo e `curl http://macmini.altmeyer.local:3003/ping` respondendo `pong` a partir da VM `303`.
+- [x] **3.4** *(Execução manual local — Opção A Zero SSH no `rogerios-mac-mini`)* `immich-machine-learning` `v4.0.1` rodando nativamente via `LaunchAgent` (`uv run --no-sync python -m immich_ml`). Verificado `pong (HTTP 200)` a partir do MacBook, da VM `303` e de dentro do container `immich_server` (`make verify` 6/6 OK).
 - [x] **3.5** Branch `production` criada/enviada no `homelab-immich` e scan disparado no Jenkins (`github-raltmeyer/job/homelab-immich` já descoberto com `HTTP 200`).
 - [x] **3.6** `make verify` + testes reais do Mac aprovados: `https://photos.lab.altmeyer.com.br/api/server/ping` (`{"res":"pong"}`, TLS válido), `http://immich.altmeyer.local:2283/api/server/ping` (`{"res":"pong"}`), redirect `301` `:80 → :443` e métricas Prometheus `:8081/:8082` OK.
 
 ### Fase 4 — Multi-Usuário, Álbuns Compartilhados & Apps Mobile
 - [x] **4.1** Primeiro acesso em `https://photos.lab.altmeyer.com.br` → conta admin `rogerio` criada pelo usuário.
-- [ ] **4.2** Configurar Administration Settings:
-  - Storage Template: `{{y}}/{{y}}-{{MM}}/{{filename}}`
-  - Backup Settings: diário `02:00`, retenção `14` arquivos (salvo em `/data/backups/` → TrueNAS)
-  - Machine Learning URL: `http://macmini.altmeyer.local:3003`, modelo CLIP multilíngue PT-BR (`ViT-B-16-SigLIP2__webli`), `buffalo_l` e OCR habilitado
-  - Job Concurrency: `Thumbnail=2`, `Video=1`, `Smart Search=2`, `Face Detection=2`
-- [ ] **4.3** Criar contas `celita` (cota `500 GB`, label `celita`) e `display-frame` (cota `5 GB`, label `display-frame`, papel `User`).
-- [ ] **4.4** Criar álbum `Casa - Porta-Retrato` (`celita`=Editor, `display-frame`=Viewer), gerar API Key somente leitura (`album.read`, `asset.read`, `asset.view`, `asset.download`) e salvar no Vault (`secret/app_echo_hub_production`).
+- [x] **4.2** Administração configurada na UI do Immich (`Storage Template`, `Backup Settings`, `Machine Learning` → `http://macmini.altmeyer.local:3003`, `Job Concurrency`).
+- [x] **4.3** Contas criadas: `rogerio@altmeyer.com.br` (Admin), `celita@albanus.com.br` e `display-frame@altmeyer.com.br` (conta de serviço).
+- [x] **4.4** Álbum `Casa - Porta-Retrato` (`id: e12aeeee-43fb-4d2b-a33c-791a603dcbd3`) criado e compartilhado (`celita`, `display-frame` — **API Key validada `HTTP 200`**). `IMMICH_URL`, `IMMICH_API_KEY` e `IMMICH_DEFAULT_ALBUM` configurados via `~/.mysecrets/my_secrets.sh` + `homelab-secrets-provisioner` → Vault (`secret/data/app_echo_hub_production`). *(Dica: opcionalmente reduzir papel de `display-frame` no álbum de `editor` para `viewer`.)*
 - [ ] **4.5** Configurar apps iOS/Android apontando para `https://photos.lab.altmeyer.com.br` e validar upload HEIC + vídeo 4K (e testar External Library `:ro` para acervos históricos se desejado).
 
 ### Fase 5 — Integração com `homelab-voice-hub` (`echo-photo-proxy`)
