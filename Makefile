@@ -1,7 +1,8 @@
-.PHONY: help lint provision-dry-run provision migrate-jupiter-dry-run migrate-jupiter bootstrap sync-secrets sync-certs deploy deploy-dry-run pull verify ps logs restart ml-deploy ml-deploy-local ml-deploy-dry-run ml-verify ml-verify-local ml-logs ml-restart
+.PHONY: help lint provision-dry-run provision migrate-jupiter-dry-run migrate-jupiter bootstrap sync-secrets sync-certs deploy deploy-dry-run pull verify ps logs restart ml-deploy ml-deploy-local ml-deploy-dry-run ml-verify ml-verify-local ml-logs ml-restart import-install import-rogerio-dry-run import-rogerio
 
 SHELL := /bin/bash
 SERVICE ?=
+ROGERIO_TAKEOUT_DIR ?= /Volumes/NVME500Gb/Media/google-photos-raltmeyer
 
 help:
 	@echo "homelab-immich targets:"
@@ -27,9 +28,12 @@ help:
 	@echo "  make ml-verify                  - Verify LaunchAgent, :3003/ping, and CoreML logs via SSH"
 	@echo "  make ml-logs                    - Tail Mac mini CoreML logs via SSH"
 	@echo "  make ml-restart                 - Restart Mac mini CoreML LaunchAgent via SSH"
+	@echo "  make import-install             - Install immich-go (v0.32.0) locally into ~/.local/bin"
+	@echo "  make import-rogerio-dry-run     - Dry-run Google Photos Takeout import for rogerio"
+	@echo "  make import-rogerio             - Run Google Photos Takeout import for rogerio"
 
 lint:
-	bash -n deploy/*.sh mac-mini-ml/*.sh
+	bash -n deploy/*.sh mac-mini-ml/*.sh scripts/google-photos-import/*.sh
 	python3 -c 'import yaml; files = ["deploy/docker-compose.yml"]; [yaml.safe_load(open(f)) for f in files]; print(f"YAML OK ({len(files)} files)")'
 
 provision-dry-run:
@@ -104,3 +108,12 @@ ml-logs:
 
 ml-restart:
 	@bash -c 'source deploy/lib.sh; load_vm_config deploy; require_local_ssh_keys; ssh_opts_array; ssh "$${SSH_OPTS[@]}" "$${MACMINI_USER}@$${MACMINI_HOST}" "launchctl kickstart -k gui/$$(id -u)/com.altmeyer.immich-ml"'
+
+import-install:
+	bash scripts/google-photos-import/install-immich-go.sh
+
+import-rogerio-dry-run:
+	bash scripts/google-photos-import/import-google-photos.sh --user rogerio@altmeyer.com.br --source "$(ROGERIO_TAKEOUT_DIR)" --dry-run
+
+import-rogerio:
+	bash scripts/google-photos-import/import-google-photos.sh --user rogerio@altmeyer.com.br --source "$(ROGERIO_TAKEOUT_DIR)"

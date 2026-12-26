@@ -19,6 +19,7 @@ mnt/
 # OS, logs, and language tooling
 .DS_Store
 *.log
+logs/
 __pycache__/
 *.pyc
 .venv/

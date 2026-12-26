@@ -92,3 +92,27 @@ Após provisionar a VM `303` a partir do template `9005` no `saturn`:
 make migrate-jupiter-dry-run   # Conferir mapeamento scsi0 -> jupiter-S22SS-zfss, scsi1 -> jupiter-S11NV-zfss
 make migrate-jupiter           # Executa qm migrate 303 jupiter --with-local-disks --targetstorage ...
 ```
+
+---
+
+## 7. Importação do Google Photos (Takeout + `immich-go`)
+
+Guia completo e scripts prontos para macOS em:
+- **[docs/phase7-google-photos-import.md](phase7-google-photos-import.md)**
+- `scripts/google-photos-import/install-immich-go.sh` *(instala `immich-go v0.32.0` em `~/.local/bin/`)*
+- `scripts/google-photos-import/import-google-photos.sh` *(wrapper seguro multi-usuário com validação `/api/users/me`, `caffeinate` e prompt oculto de API key)*
+
+```bash
+# Dry-run
+bash scripts/google-photos-import/import-google-photos.sh \
+  --user rogerio@altmeyer.com.br \
+  --source /Volumes/NVME500Gb/Media/google-photos-raltmeyer \
+  --dry-run
+
+# Importação real (para contas não-admin, adicionar --no-pause-jobs)
+bash scripts/google-photos-import/import-google-photos.sh \
+  --user rogerio@altmeyer.com.br \
+  --source /Volumes/NVME500Gb/Media/google-photos-raltmeyer
+```
+
+> **Higiene:** sempre passe **todos** os `takeout-*.zip` na mesma pasta/execução (para cruzar `.json` divididos entre zips) e **revogue imediatamente** a API Key temporária após validar a importação. *(Obs.: no `immich-go v0.32.0`, álbuns são sincronizados automaticamente — não existe flag `--sync-albums`.)*

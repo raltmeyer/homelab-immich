@@ -97,6 +97,6 @@ O pipeline usa **Build with Parameters** com defaults seguros para pushes autom�
 
 ## Documentação
 
-- **[docs/execution-plan.md](docs/execution-plan.md)** — plano de execução vivo (Fases 0 a 6) e checklist persistente.
-- **[docs/operations.md](docs/operations.md)** — runbook de upgrades controlados, TLS, backup/restore PostgreSQL e failover de ML.
+- **[docs/execution-plan.md](docs/execution-plan.md)** — plano de execução vivo (Fases 0 a 7) e checklist persistente.
+- **[docs/operations.md](docs/operations.md)** — runbook de upgrades controlados, TLS, backup/restore PostgreSQL, failover de ML e importação Google Photos (`immich-go`).
 - **[docs/immich/README.md](docs/immich/README.md)** — estudo arquitetural original (auditoria, decisões, storage 3-2-1, multi-usuário e `voice-hub`).

@@ -159,6 +159,18 @@ homelab-immich/
 - [ ] **6.3** Executar teste de resiliência e restore (parar Immich 2 min e validar cache do `photo-proxy`; validar dump `.sql.gz` em `/mnt/immich/data/backups/`).
 - [ ] **6.4** Atualizar documentação viva em `homelab/systems/immich/README.md` e `pve-VMs-disk-summary.md`.
 
+### Fase 7 — Importação do Google Photos para o Immich (`immich-go` — Multi-Usuário)
+
+> **Primeira conta alvo:** `rogerio.altmeyer@gmail.com` (Google Photos) → **`rogerio@altmeyer.com.br`** (Immich).  
+> Guia detalhado em [docs/phase7-google-photos-import.md](phase7-google-photos-import.md) • Scripts em `scripts/google-photos-import/`.
+
+- [x] **7.1** Exportar **Google Takeout** (`takeout.google.com`) da conta **`rogerio.altmeyer@gmail.com`** — **7 arquivos `.zip` (`199 GB`)** baixados no NVMe externo (`/Volumes/NVME500Gb/Media/google-photos-raltmeyer/`), que será movido para o `rogerios-mac-mini` para rodar a importação.
+- [ ] **7.2** Instalar `immich-go`, criar API Key **temporária** (`takeout-import-temp`) na conta destino **`rogerio@altmeyer.com.br`** (*Account Settings → API Keys*; nunca salvar em Git) e checar margem de capacidade em `altmeyer_data` (`5.7T` livres) e `backup-pool` do `pbs-master`.
+- [ ] **7.3** Executar `--dry-run` com `immich-go upload from-google-photos --server=http://immich.altmeyer.local:2283` passando **todos** os `takeout-*.zip` juntos e validar um lote piloto (datas EXIF, GPS, álbuns, deduplicação SHA-1 e organização no Storage Template em `/mnt/altmeyer_data/immich/library/rogerio/...`).
+- [ ] **7.4** Executar a importação completa de `rogerio.altmeyer@gmail.com` → **`rogerio@altmeyer.com.br`** (com `--pause-immich-jobs=true`, preservando álbuns, favoritos, arquivados e metadados `.json`) e acompanhar o processamento pós-upload (Thumbnails + **Mac mini CoreML** para CLIP/Faces/OCR).
+- [ ] **7.5** Validar contagem de assets, álbuns e datas na timeline de `rogerio@altmeyer.com.br`, confirmar isolamento de privacidade (zero vazamento para `display-frame`), **revogar imediatamente a API Key temporária** `takeout-import-temp` e remover os `.zip` de staging após backup 3-2-1 validado.
+- [ ] **7.6** *(Multi-usuário — próximas contas)* Repetir o mesmo fluxo parametrizado (7.1–7.5) para as demais contas Google Photos da família (ex.: `celita` → `celita@albanus.com.br`), sempre usando uma API Key temporária gerada na conta destino.
+
 ---
 
 ## 6. Decisões Finais Alinhadas (Pré-Fase 0)
