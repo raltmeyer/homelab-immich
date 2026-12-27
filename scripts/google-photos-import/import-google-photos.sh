@@ -132,7 +132,7 @@ ME_JSON="$(curl -sf --max-time 10 -H "x-api-key: ${API_KEY}" "${SERVER}/api/user
   exit 1
 }
 
-TARGET_INFO="$(printf '%s' "${ME_JSON}" | python3 -c 'import sys, json; d=json.load(sys.stdin); print(f"{d.get(\"name\",\"?\")} <{d.get(\"email\",\"?\")}> (admin={d.get(\"isAdmin\", False)})")')"
+TARGET_INFO="$(printf '%s' "${ME_JSON}" | python3 -c 'import sys, json; d=json.load(sys.stdin); print("{} <{}> (admin={})".format(d.get("name", "?"), d.get("email", "?"), d.get("isAdmin", False)))')"
 AUTH_EMAIL="$(printf '%s' "${ME_JSON}" | python3 -c 'import sys, json; print(json.load(sys.stdin).get("email","").lower())')"
 
 if [[ "${USER_LABEL}" == *"@"* ]]; then
