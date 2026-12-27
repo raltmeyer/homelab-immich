@@ -22,5 +22,9 @@ unset MACHINE_LEARNING_PRELOAD__CLIP__TEXTUAL
 mkdir -p "${MACHINE_LEARNING_CACHE_FOLDER}" "${HF_HOME}"
 cd "${ML_APP_DIR}"
 
+# Run uvicorn directly (single-process, no Gunicorn fork()).
+# On macOS, Gunicorn's fork() breaks XPC to MTLCompilerService for CoreMLExecutionProvider (SIGABRT).
 # --no-sync prevents uv from re-syncing/installing dev packages (ruff, mypy, locust) on every boot.
-exec uv run --no-sync python -m immich_ml
+exec uv run --no-sync uvicorn immich_ml.main:app \
+  --host "${IMMICH_HOST}" \
+  --port "${IMMICH_PORT}"
