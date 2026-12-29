@@ -154,7 +154,11 @@ homelab-immich/
 - [ ] **5.4** Validar exibição nos displays (`echo-emulator`, `cyd-28-desk`, `sq480-wall`) adicionando foto pelo celular no álbum compartilhado.
 
 ### Fase 6 — Backups 3-2-1, Observabilidade & Governança
-- [ ] **6.1** Configurar Snapshots ZFS (`immich` Tier 1 / `immich-cache` Tier 2), Réplica ZFS PUSH para `pbs-master` (`altmeyer_data/immich`), Cloud Sync Task Google One 5 TB (`rclone crypt`, Domingo `02:50`) e Backup diário PBS da VM `303`.
+- [x] **6.1** Backups 3-2-1 configurados e validados:
+  - **TrueNAS Snapshots ZFS:** Task ID `15` (`altmeyer_data/immich`, Tier 1, Ter `23:15`, `8` semanas, `auto-weekly-%Y-%m-%d_%H-%M`) e Task ID `16` (`altmeyer_data/immich-cache`, Tier 2, Ter `23:20`, `4` semanas, `auto-media-%Y-%m-%d_%H-%M`).
+  - **Réplica ZFS PUSH → `pbs-master`:** Replication Task ID `1` (`altmeyer-nas-personal-to-pbs-master`, Ter & Qui `23:30`) atualizada com `altmeyer_data/immich` + snapshot task ID `15`.
+  - **Cloud Sync Google One 5 TB (`rclone crypt`):** Cloud Sync Task ID `6` (`NAS-to-GDrive: immich`, Domingo `02:50`, `nas-personal/immich`, `--max-transfer=700G`) adicionada em `homelab/systems/backups/deploy.sh` e aplicada via `./deploy.sh --target truenas`.
+  - **Proxmox PBS (`pbs-master`):** VM `303` adicionada ao `Week Job` (`backup-e8ebb1af-846b`, Qua `05:00`, alinhado ao Eco-Mode; banco protegido diariamente via dump nativo do Immich às `02:00` no NAS).
 - [ ] **6.2** Configurar Prometheus scrapes (`:9100`, `:8081`, `:8082`), Blackbox HTTPS (`https://photos.lab.altmeyer.com.br/api/server/ping`) + HTTP (`http://macmini.altmeyer.local:3003/ping`), alertas (`ImmichDown`, `ImmichDiskFull`, `ImmichNfsUnmounted`) e logs Loki via Alloy.
 - [ ] **6.3** Executar teste de resiliência e restore (parar Immich 2 min e validar cache do `photo-proxy`; validar dump `.sql.gz` em `/mnt/immich/data/backups/`).
 - [ ] **6.4** Atualizar documentação viva em `homelab/systems/immich/README.md` e `pve-VMs-disk-summary.md`.
