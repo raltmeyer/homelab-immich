@@ -1,0 +1,63 @@
+// ==============================================================================
+// Source Repo : github.com/raltmeyer/homelab-immich
+// Source Path : deploy/config/alloy/config.alloy
+// Target      : /etc/alloy/config.alloy on immich.altmeyer.local (VM 303)
+// ==============================================================================
+
+loki.write "loki_endpoint" {
+  endpoint {
+    url = "http://observability.altmeyer.local:3100/loki/api/v1/push"
+  }
+}
+
+loki.relabel "journal_labels" {
+  forward_to = [loki.write.loki_endpoint.receiver]
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+
+  rule {
+    source_labels = ["__journal__hostname"]
+    target_label  = "nodename"
+  }
+}
+
+loki.source.journal "read_journal" {
+  forward_to = [loki.relabel.journal_labels.receiver]
+  labels     = {
+    job  = "systemd-journal",
+    host = "immich.altmeyer.local",
+  }
+}
+
+discovery.docker "immich_containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "docker_labels" {
+  targets = discovery.docker.immich_containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "stream"
+  }
+}
+
+loki.source.docker "immich_docker_logs" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.relabel.docker_labels.output
+  forward_to    = [loki.write.loki_endpoint.receiver]
+  relabel_rules = discovery.relabel.docker_labels.rules
+  labels        = {
+    job  = "immich-docker",
+    host = "immich.altmeyer.local",
+  }
+}

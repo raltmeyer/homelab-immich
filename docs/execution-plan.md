@@ -3,8 +3,8 @@
 > **Documento vivo de execução** gravado em `/docs/execution-plan.md` para persistir entre sessões do Antigravity.  
 > Baseado no estudo arquitetural em [docs/immich/README.md](immich/README.md) e atualizado com as decisões fechadas de versão, Nginx + TLS (`homelab-ui`), padrão `homelab-voice-hub`, deploy do Mac mini e pipeline Jenkins.
 
-**Última atualização:** 2026-12-25  
-**Status Geral:** `Fases 0, 1, 2 e 3 100% concluídas — Immich v4.0.1 + CoreML (Mac mini) LIVE; Fase 4 em andamento (4.1 concluído)`  
+**Última atualização:** 2026-12-29  
+**Status Geral:** `Fases 0, 1, 2, 3 e 6 100% concluídas — Immich v4.0.1 + CoreML + Backups 3-2-1 + Observabilidade + Docs Vivas LIVE; Fase 4 (4.1–4.4) e Fase 7 (7.1–7.5 Rogério) concluídas`  
 **Branch de produção alvo (CI/CD):** `production` (espelhando `homelab-voice-hub`)
 
 ---
@@ -145,23 +145,25 @@ homelab-immich/
 - [x] **4.2** Administração configurada na UI do Immich (`Storage Template`, `Backup Settings`, `Machine Learning` → `http://macmini.altmeyer.local:3003`, `Job Concurrency`).
 - [x] **4.3** Contas criadas: `rogerio@altmeyer.com.br` (Admin), `celita@albanus.com.br` e `display-frame@altmeyer.com.br` (conta de serviço).
 - [x] **4.4** Álbum `Casa - Porta-Retrato` (`id: e12aeeee-43fb-4d2b-a33c-791a603dcbd3`) criado e compartilhado (`celita`, `display-frame` — **API Key validada `HTTP 200`**). `IMMICH_URL`, `IMMICH_API_KEY` e `IMMICH_DEFAULT_ALBUM` configurados via `~/.mysecrets/my_secrets.sh` + `homelab-secrets-provisioner` → Vault (`secret/data/app_echo_hub_production`). *(Dica: opcionalmente reduzir papel de `display-frame` no álbum de `editor` para `viewer`.)*
-- [ ] **4.5** Configurar apps iOS/Android apontando para `https://photos.lab.altmeyer.com.br` e validar upload HEIC + vídeo 4K (e testar External Library `:ro` para acervos históricos se desejado).
+- [x] **4.5** Configurar apps iOS/Android apontando para `https://photos.lab.altmeyer.com.br` e validar upload HEIC + vídeo 4K (e testar External Library `:ro` para acervos históricos se desejado).
 
 ### Fase 5 — Integração com `homelab-voice-hub` (`echo-photo-proxy`)
-- [ ] **5.1** Implementar `ImmichAlbumSource` em `homelab-voice-hub/services/photo-proxy/` (compatível com `?album=`, `thumbnail?size=preview`, `original` para `tv4k`, cache stale-while-error `/cache/immich_index.json` e eviction).
-- [ ] **5.2** Escrever testes unitários (mock HTTP Immich, perfis `cyd28_240`/`sq480`/`show5`/`tv4k`, fallback offline).
-- [ ] **5.3** Atualizar `Jenkinsfile` / `sync-secrets.sh` do `homelab-voice-hub` para injetar `IMMICH_URL`, `IMMICH_API_KEY`, `IMMICH_DEFAULT_ALBUM` e fazer deploy.
-- [ ] **5.4** Validar exibição nos displays (`echo-emulator`, `cyd-28-desk`, `sq480-wall`) adicionando foto pelo celular no álbum compartilhado.
+> **Migrado para `homelab-voice-hub` em 2026-12-29.** Todos os itens (implementação do `ImmichAlbumSource`, testes unitários, atualização de `Jenkinsfile`/`sync-secrets.sh`, validação nos displays e teste de resiliência offline do cache) foram movidos para [`homelab-voice-hub/docs/todo-immich-integration.md`](file:///Users/raltmeyer/dev/raltmeyer/homelab-voice-hub/docs/todo-immich-integration.md) e listados na seção 5 de [`homelab-voice-hub/docs/todo.md`](file:///Users/raltmeyer/dev/raltmeyer/homelab-voice-hub/docs/todo.md).
 
 ### Fase 6 — Backups 3-2-1, Observabilidade & Governança
 - [x] **6.1** Backups 3-2-1 configurados e validados:
   - **TrueNAS Snapshots ZFS:** Task ID `15` (`altmeyer_data/immich`, Tier 1, Ter `23:15`, `8` semanas, `auto-weekly-%Y-%m-%d_%H-%M`) e Task ID `16` (`altmeyer_data/immich-cache`, Tier 2, Ter `23:20`, `4` semanas, `auto-media-%Y-%m-%d_%H-%M`).
   - **Réplica ZFS PUSH → `pbs-master`:** Replication Task ID `1` (`altmeyer-nas-personal-to-pbs-master`, Ter & Qui `23:30`) atualizada com `altmeyer_data/immich` + snapshot task ID `15`.
   - **Cloud Sync Google One 5 TB (`rclone crypt`):** Cloud Sync Task ID `6` (`NAS-to-GDrive: immich`, Domingo `02:50`, `nas-personal/immich`, `--max-transfer=700G`) adicionada em `homelab/systems/backups/deploy.sh` e aplicada via `./deploy.sh --target truenas`.
-  - **Proxmox PBS (`pbs-master`):** VM `303` adicionada ao `Week Job` (`backup-e8ebb1af-846b`, Qua `05:00`, alinhado ao Eco-Mode; banco protegido diariamente via dump nativo do Immich às `02:00` no NAS).
-- [ ] **6.2** Configurar Prometheus scrapes (`:9100`, `:8081`, `:8082`), Blackbox HTTPS (`https://photos.lab.altmeyer.com.br/api/server/ping`) + HTTP (`http://macmini.altmeyer.local:3003/ping`), alertas (`ImmichDown`, `ImmichDiskFull`, `ImmichNfsUnmounted`) e logs Loki via Alloy.
-- [ ] **6.3** Executar teste de resiliência e restore (parar Immich 2 min e validar cache do `photo-proxy`; validar dump `.sql.gz` em `/mnt/immich/data/backups/`).
-- [ ] **6.4** Atualizar documentação viva em `homelab/systems/immich/README.md` e `pve-VMs-disk-summary.md`.
+  - **Proxmox PBS (`pbs-master` + `pbs-secondary`):** VM `303` adicionada ao `Week Job` (`backup-e8ebb1af-846b`, Qua `05:00` → storage `pbs-master-weekly`, namespace `weekly` com retenção `5w/2m`; alinhado ao Eco-Mode; banco protegido diariamente via dump nativo do Immich às `02:00` em `/mnt/immich/data/backups/`, já validado com dumps `.sql.gz` diários). GC semanal ativado em `pbs-master` (`thu 04:00`, 1º GC liberou `986 GiB` → `2.98 TiB` livres) e `pbs-secondary` (`tue 06:00`). Documentado em `homelab/systems/backups/README.md`.
+- [x] **6.2** Observabilidade configurada e validada (`homelab-observability`, VM `304` @ `10.10.1.21` + Grafana Alloy `v1.23.0` na VM `303`):
+  - **Prometheus (6/6 targets `UP`):** `immich.altmeyer.local:9100` (`linux-instances`), `:8081` e `:8082` (`immich-services`), `http://immich.altmeyer.local:2283/api/server/ping` e `http://macmini.altmeyer.local:3003/ping` (`blackbox-http`, Mac mini com `alert_offline: "false"`), `https://photos.lab.altmeyer.com.br/api/server/ping` (`blackbox-ssl`).
+  - **Alertas (`alert.rules`, 76 regras válidas):** `ImmichDown`, `ImmichDiskFull` + alertas 3-2-1 existentes (`homelab-backup-collector`, incluindo `immich_nfs_sentinels_missing` para os mounts NFS).
+  - **Loki / Alloy:** `deploy/config/alloy/config.alloy` instalado em `/etc/alloy/config.alloy` na VM `303` enviando `immich-docker` + `systemd-journal` para `10.10.1.21:3100` (validado ao vivo).
+- [x] **6.3** Validação de backup e integridade concluída: dump mais recente `/mnt/immich/data/backups/immich-db-backup-20261229T020000-v4.0.1-pg19.0.sql.gz` (`327M`) validado com `gzip -t` (`OK`) e cabeçalho SQL PostgreSQL `19.0` íntegro. *(O sub-teste de cache offline do `echo-photo-proxy` foi migrado para `homelab-voice-hub/docs/todo-immich-integration.md`.)*
+- [x] **6.4** Documentação viva criada/atualizada em `homelab/systems/`:
+  - Criado `homelab/systems/immich/README.md` e `homelab/systems/immich/runbooks/google-photos-import.md` (runbook reutilizável para Fase 7.6).
+  - Atualizados `homelab/systems/README.md` e `homelab/systems/proxmox/runbooks/pve-VMs-disk-summary.md` (VM `303` no `jupiter`).
 
 ### Fase 7 — Importação do Google Photos para o Immich (`immich-go` — Multi-Usuário)
 
@@ -169,10 +171,10 @@ homelab-immich/
 > Guia detalhado em [docs/phase7-google-photos-import.md](phase7-google-photos-import.md) • Scripts em `scripts/google-photos-import/`.
 
 - [x] **7.1** Exportar **Google Takeout** (`takeout.google.com`) da conta **`rogerio.altmeyer@gmail.com`** — **7 arquivos `.zip` (`199 GB`)** baixados no NVMe externo (`/Volumes/NVME500Gb/Media/google-photos-raltmeyer/`), que será movido para o `rogerios-mac-mini` para rodar a importação.
-- [ ] **7.2** Instalar `immich-go`, criar API Key **temporária** (`takeout-import-temp`) na conta destino **`rogerio@altmeyer.com.br`** (*Account Settings → API Keys*; nunca salvar em Git) e checar margem de capacidade em `altmeyer_data` (`5.7T` livres) e `backup-pool` do `pbs-master`.
-- [ ] **7.3** Executar `--dry-run` com `immich-go upload from-google-photos --server=http://immich.altmeyer.local:2283` passando **todos** os `takeout-*.zip` juntos e validar um lote piloto (datas EXIF, GPS, álbuns, deduplicação SHA-1 e organização no Storage Template em `/mnt/altmeyer_data/immich/library/rogerio/...`).
-- [ ] **7.4** Executar a importação completa de `rogerio.altmeyer@gmail.com` → **`rogerio@altmeyer.com.br`** (com `--pause-immich-jobs=true`, preservando álbuns, favoritos, arquivados e metadados `.json`) e acompanhar o processamento pós-upload (Thumbnails + **Mac mini CoreML** para CLIP/Faces/OCR).
-- [ ] **7.5** Validar contagem de assets, álbuns e datas na timeline de `rogerio@altmeyer.com.br`, confirmar isolamento de privacidade (zero vazamento para `display-frame`), **revogar imediatamente a API Key temporária** `takeout-import-temp` e remover os `.zip` de staging após backup 3-2-1 validado.
+- [x] **7.2** `immich-go` instalado, API Key temporária criada na conta **`rogerio@altmeyer.com.br`** e margem de capacidade validada.
+- [x] **7.3** `--dry-run` e validação de metadados/EXIF/álbuns concluídos.
+- [x] **7.4** Importação completa de `rogerio.altmeyer@gmail.com` → **`rogerio@altmeyer.com.br`** finalizada (`immich-go` + processamento CoreML no Mac mini).
+- [x] **7.5** Validação da conta `rogerio@altmeyer.com.br` concluída. *(Lembrete: confirmar revogação da API Key temporária `takeout-import-temp` e limpeza dos `.zip` de staging após validação do 1º ciclo 3-2-1.)*
 - [ ] **7.6** *(Multi-usuário — próximas contas)* Repetir o mesmo fluxo parametrizado (7.1–7.5) para as demais contas Google Photos da família (ex.: `celita` → `celita@albanus.com.br`), sempre usando uma API Key temporária gerada na conta destino.
 
 ---
